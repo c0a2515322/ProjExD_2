@@ -1,12 +1,16 @@
+"""矢印キーでこうかとんを操作して、迫ってくる爆弾を避ける。"""
+
+import math
 import random
 from pathlib import Path
 
 import pygame as pg
 
-
 WIDTH, HEIGHT = 1100, 650
 FIG_DIR = Path(__file__).resolve().parent / "fig"
 BIRD_STEP = 5
+BOMB_BASE_SPEED = math.hypot(5, 5)
+INERTIA_RADIUS = 300
 DELTA = {
     pg.K_UP: (0, -BIRD_STEP),
     pg.K_DOWN: (0, BIRD_STEP),
@@ -66,6 +70,18 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
         pg.draw.circle(image, "red", (radius, radius), radius)
         images.append(image)
     return images, speed_factors
+
+
+def calc_orientation(
+    bomb: pg.Rect, bird: pg.Rect, velocity: tuple[float, float]
+) -> tuple[float, float]:
+    """遠くではこうかとんへ向かい、300ピクセル未満では今の速度を保つ。"""
+    dx = bird.centerx - bomb.centerx
+    dy = bird.centery - bomb.centery
+    distance = math.hypot(dx, dy)
+    if distance < INERTIA_RADIUS:
+        return velocity
+    return BOMB_BASE_SPEED * dx / distance, BOMB_BASE_SPEED * dy / distance
 
 
 def advance_bomb(
@@ -145,6 +161,7 @@ def main() -> None:
             # 拡大時も中心を保ち、壁に近ければ画面内に戻す。
             bomb_rect = bomb_image.get_rect(center=bomb_rect.center)
             bomb_rect.clamp_ip(screen_rect)
+        velocity = calc_orientation(bomb_rect, bird_rect, velocity)
         velocity = advance_bomb(bomb_rect, velocity, speed_factors[level])
 
         screen.blit(background, (0, 0))
