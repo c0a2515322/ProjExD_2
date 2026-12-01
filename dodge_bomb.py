@@ -68,6 +68,8 @@ def main() -> None:
         screen.blit(background, (0, 0))
         screen.blit(bird_image, bird_rect)
         screen.blit(bomb_image, bomb_rect)
+        if bird_rect.colliderect(bomb_rect):
+            return
         pg.display.update()
         clock.tick(50)
 
