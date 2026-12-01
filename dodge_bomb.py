@@ -78,7 +78,7 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
 
 
-def init_bb_imgs():
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     """段階ごとの爆弾画像と速度倍率を、同じ添字で参照できる順に返す。"""
     images = []
     speed_factors = list(range(1, 11))
