@@ -14,6 +14,11 @@ DELTA = {
 }
 
 
+def check_bound(rect: pg.Rect) -> tuple[bool, bool]:
+    """横と縦の順に、矩形が画面内に収まっているかを返す。"""
+    return 0 <= rect.left and rect.right <= WIDTH, 0 <= rect.top and rect.bottom <= HEIGHT
+
+
 def spawn_bomb(image: pg.Surface, bird_rect: pg.Rect) -> pg.Rect:
     """こうかとんの開始位置から少し離れた、画面内の位置を選ぶ。"""
     safe_area = bird_rect.inflate(100, 100)
@@ -49,7 +54,15 @@ def main() -> None:
             if pressed[key]:
                 dx += step_x
                 dy += step_y
-        bird_rect.move_ip(dx, dy)
+        next_bird = bird_rect.move(dx, dy)
+        if all(check_bound(next_bird)):
+            bird_rect = next_bird
+
+        inside_x, inside_y = check_bound(bomb_rect.move(vx, vy))
+        if not inside_x:
+            vx = -vx
+        if not inside_y:
+            vy = -vy
         bomb_rect.move_ip(vx, vy)
 
         screen.blit(background, (0, 0))
