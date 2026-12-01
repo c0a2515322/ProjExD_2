@@ -78,7 +78,7 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
 
 
-def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+def init_bb_imgs():
     """段階ごとの爆弾画像と速度倍率を、同じ添字で参照できる順に返す。"""
     images = []
     speed_factors = list(range(1, 11))
@@ -120,7 +120,7 @@ def advance_bomb(
 
 
 def gameover(screen: pg.Surface) -> None:
-    """画面を暗くし、泣くこうかとんと終了メッセージを3秒間表示する。"""
+    """画面を暗くし、泣くこうかとんと終了メッセージを5秒間表示する。"""
     overlay = pg.Surface(screen.get_size(), pg.SRCALPHA)
     overlay.fill((0, 0, 0, 200))
     screen.blit(overlay, (0, 0))
