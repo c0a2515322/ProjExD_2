@@ -120,7 +120,7 @@ def advance_bomb(
 
 
 def gameover(screen: pg.Surface) -> None:
-    """画面を暗くし、泣くこうかとんと終了メッセージを5秒間表示する。"""
+    """画面を暗くし、泣くこうかとんと終了メッセージを3秒間表示する。"""
     overlay = pg.Surface(screen.get_size(), pg.SRCALPHA)
     overlay.fill((0, 0, 0, 200))
     screen.blit(overlay, (0, 0))
