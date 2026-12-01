@@ -8,7 +8,6 @@ BIRD_STEP = 5
 DODGE_DURATION_MS = 200
 DODGE_COOLDOWN_MS = 3000
 DODGE_MULTIPLIER = 3
-HUD_FONTS = ("meiryo", "hiraginosans", "notosanscjkjp", "notosansjp", "ipagothic")
 BOMB_BASE_SPEED = math.hypot(5, 5)
 INERTIA_RADIUS = 300
 DELTA = {
@@ -30,22 +29,6 @@ def move_bird(rect: pg.Rect, direction: tuple[int, int], dodging: bool) -> pg.Re
    break
   rect = candidate
  return rect
-def draw_dodge_status(screen: pg.Surface, font: pg.font.Font, elapsed_ms: int) -> None:
- """極限回避の操作、発動中の状態、再使用までの秒数を左上に表示する。"""
- if elapsed_ms < DODGE_DURATION_MS:
-  status = "発動中"
-  color = (255, 219, 132)
- elif elapsed_ms < DODGE_COOLDOWN_MS:
-  tenths = math.ceil((DODGE_COOLDOWN_MS - elapsed_ms) / 100)
-  status = f"あと{tenths / 10:.1f}秒"
-  color = (202, 218, 234)
- else:
-  status = "OK  [Space]"
-  color = (161, 246, 210)
- label = font.render(f"極限回避  {status}", True, color)
- panel = pg.Rect(12, 12, max(240, label.get_width() + 24), label.get_height() + 8)
- pg.draw.rect(screen, (23, 36, 51), panel, border_radius=7)
- screen.blit(label, label.get_rect(midleft=(panel.left + 12, panel.centery)))
 def spawn_bomb(image: pg.Surface, bird_rect: pg.Rect) -> pg.Rect:
  """こうかとんの開始位置から少し離れた、画面内の位置を選ぶ。"""
  safe_area = bird_rect.inflate(100, 100)
@@ -137,7 +120,6 @@ def main() -> None:
  screen_rect = screen.get_rect()
  bird_images = get_kk_imgs()
  bird_rect = bird_images[(0, 0)].get_rect(center=(300, 200))
- hud_font = pg.font.SysFont(HUD_FONTS, 20)
  dodge_started_at = -DODGE_COOLDOWN_MS
  dodge_direction = (0, 0)
  bomb_images, speed_factors = init_bb_imgs()
@@ -186,7 +168,6 @@ def main() -> None:
    return
   screen.blit(bird_image, bird_rect)
   screen.blit(bomb_image, bomb_rect)
-  draw_dodge_status(screen, hud_font, elapsed)
   pg.display.update()
   frame += 1
   clock.tick(50)
