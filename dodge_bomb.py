@@ -5,6 +5,10 @@ import pygame as pg
 WIDTH, HEIGHT = 1100, 650
 FIG_DIR = Path(__file__).resolve().parent / "fig"
 BIRD_STEP = 5
+DODGE_DURATION_MS = 200
+DODGE_COOLDOWN_MS = 3000
+DODGE_MULTIPLIER = 3
+HUD_FONTS = ("meiryo", "hiraginosans", "notosanscjkjp", "notosansjp", "ipagothic")
 BOMB_BASE_SPEED = math.hypot(5, 5)
 INERTIA_RADIUS = 300
 DELTA = {
@@ -18,6 +22,30 @@ def check_bound(rect: pg.Rect) -> tuple[bool, bool]:
  inside_x = 0 <= rect.left and rect.right <= WIDTH
  inside_y = 0 <= rect.top and rect.bottom <= HEIGHT
  return inside_x, inside_y
+def move_bird(rect: pg.Rect, direction: tuple[int, int], dodging: bool) -> pg.Rect:
+ """極限回避中は通常の3歩分進み、画面端では最後の有効な位置で止まる。"""
+ for _ in range(DODGE_MULTIPLIER if dodging else 1):
+  candidate = rect.move(direction)
+  if not all(check_bound(candidate)):
+   break
+  rect = candidate
+ return rect
+def draw_dodge_status(screen: pg.Surface, font: pg.font.Font, elapsed_ms: int) -> None:
+ """極限回避の操作、発動中の状態、再使用までの秒数を左上に表示する。"""
+ if elapsed_ms < DODGE_DURATION_MS:
+  status = "発動中"
+  color = (255, 219, 132)
+ elif elapsed_ms < DODGE_COOLDOWN_MS:
+  tenths = math.ceil((DODGE_COOLDOWN_MS - elapsed_ms) / 100)
+  status = f"あと{tenths / 10:.1f}秒"
+  color = (202, 218, 234)
+ else:
+  status = "OK  [Space]"
+  color = (161, 246, 210)
+ label = font.render(f"極限回避  {status}", True, color)
+ panel = pg.Rect(12, 12, max(240, label.get_width() + 24), label.get_height() + 8)
+ pg.draw.rect(screen, (23, 36, 51), panel, border_radius=7)
+ screen.blit(label, label.get_rect(midleft=(panel.left + 12, panel.centery)))
 def spawn_bomb(image: pg.Surface, bird_rect: pg.Rect) -> pg.Rect:
  """こうかとんの開始位置から少し離れた、画面内の位置を選ぶ。"""
  safe_area = bird_rect.inflate(100, 100)
@@ -109,28 +137,42 @@ def main() -> None:
  screen_rect = screen.get_rect()
  bird_images = get_kk_imgs()
  bird_rect = bird_images[(0, 0)].get_rect(center=(300, 200))
+ hud_font = pg.font.SysFont(HUD_FONTS, 20)
+ dodge_started_at = -DODGE_COOLDOWN_MS
+ dodge_direction = (0, 0)
  bomb_images, speed_factors = init_bb_imgs()
  bomb_rect = spawn_bomb(bomb_images[0], bird_rect)
  velocity = (5.0, 5.0)
  frame = 0
  clock = pg.time.Clock()
  while True:
+  dodge_requested = False
   for event in pg.event.get():
    if event.type == pg.QUIT:
     return
+   if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
+    dodge_requested = True
   pressed = pg.key.get_pressed()
   dx, dy = 0, 0
   for key, (step_x, step_y) in DELTA.items():
    if pressed[key]:
     dx += step_x
     dy += step_y
-  bird_image = bird_images[(dx, dy)]
+  direction = (dx, dy)
+  now = pg.time.get_ticks()
+  elapsed = now - dodge_started_at
+  if dodge_requested and direction != (0, 0) and elapsed >= DODGE_COOLDOWN_MS:
+   dodge_direction = direction
+   dodge_started_at = now
+   elapsed = 0
+  dodging = elapsed < DODGE_DURATION_MS
+  if dodging:
+   direction = dodge_direction
+  bird_image = bird_images[direction]
   if bird_rect.size != bird_image.get_size():
    bird_rect = bird_image.get_rect(center=bird_rect.center)
    bird_rect.clamp_ip(screen_rect)
-  next_bird = bird_rect.move(dx, dy)
-  if all(check_bound(next_bird)):
-   bird_rect = next_bird
+  bird_rect = move_bird(bird_rect, direction, dodging)
   level = min(frame // 500, len(bomb_images) - 1)
   bomb_image = bomb_images[level]
   if bomb_rect.size != bomb_image.get_size():
@@ -144,6 +186,7 @@ def main() -> None:
    return
   screen.blit(bird_image, bird_rect)
   screen.blit(bomb_image, bomb_rect)
+  draw_dodge_status(screen, hud_font, elapsed)
   pg.display.update()
   frame += 1
   clock.tick(50)
