@@ -30,6 +30,28 @@ def spawn_bomb(image: pg.Surface, bird_rect: pg.Rect) -> pg.Rect:
             return rect
 
 
+def gameover(screen: pg.Surface) -> None:
+    """画面を暗くし、泣くこうかとんと終了メッセージを5秒間表示する。"""
+    overlay = pg.Surface(screen.get_size(), pg.SRCALPHA)
+    overlay.fill((0, 0, 0, 200))
+    screen.blit(overlay, (0, 0))
+
+    text = pg.font.Font(None, 80).render("Game Over", True, "white")
+    text_rect = text.get_rect(center=screen.get_rect().center)
+    crying_bird = pg.image.load(FIG_DIR / "8.png").convert_alpha()
+    screen.blit(text, text_rect)
+    screen.blit(crying_bird, crying_bird.get_rect(midright=(text_rect.left - 20, text_rect.centery)))
+    screen.blit(crying_bird, crying_bird.get_rect(midleft=(text_rect.right + 20, text_rect.centery)))
+    pg.display.update()
+
+    clock = pg.time.Clock()
+    end_time = pg.time.get_ticks() + 5000
+    while pg.time.get_ticks() < end_time:
+        if any(event.type == pg.QUIT for event in pg.event.get()):
+            return
+        clock.tick(30)
+
+
 def main() -> None:
     """矢印キーの入力を処理しながらゲーム画面を更新する。"""
     pg.display.set_caption("逃げろ！こうかとん")
@@ -66,10 +88,11 @@ def main() -> None:
         bomb_rect.move_ip(vx, vy)
 
         screen.blit(background, (0, 0))
+        if bird_rect.colliderect(bomb_rect):
+            gameover(screen)
+            return
         screen.blit(bird_image, bird_rect)
         screen.blit(bomb_image, bomb_rect)
-        if bird_rect.colliderect(bomb_rect):
-            return
         pg.display.update()
         clock.tick(50)
 
