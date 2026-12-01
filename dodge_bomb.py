@@ -1,3 +1,4 @@
+import random
 from pathlib import Path
 
 import pygame as pg
@@ -13,6 +14,17 @@ DELTA = {
 }
 
 
+def spawn_bomb(image: pg.Surface, bird_rect: pg.Rect) -> pg.Rect:
+    """こうかとんの開始位置から少し離れた、画面内の位置を選ぶ。"""
+    safe_area = bird_rect.inflate(100, 100)
+    rect = image.get_rect()
+    while True:
+        rect.x = random.randint(0, WIDTH - rect.width)
+        rect.y = random.randint(0, HEIGHT - rect.height)
+        if not rect.colliderect(safe_area):
+            return rect
+
+
 def main() -> None:
     """矢印キーの入力を処理しながらゲーム画面を更新する。"""
     pg.display.set_caption("逃げろ！こうかとん")
@@ -20,6 +32,11 @@ def main() -> None:
     background = pg.image.load(FIG_DIR / "pg_bg.jpg").convert()
     bird_image = pg.transform.rotozoom(pg.image.load(FIG_DIR / "3.png"), 0, 0.9)
     bird_rect = bird_image.get_rect(center=(300, 200))
+    bomb_image = pg.Surface((20, 20))
+    bomb_image.set_colorkey("black")
+    pg.draw.circle(bomb_image, "red", (10, 10), 10)
+    bomb_rect = spawn_bomb(bomb_image, bird_rect)
+    vx, vy = 5, 5
     clock = pg.time.Clock()
     while True:
         for event in pg.event.get():
@@ -33,9 +50,11 @@ def main() -> None:
                 dx += step_x
                 dy += step_y
         bird_rect.move_ip(dx, dy)
+        bomb_rect.move_ip(vx, vy)
 
         screen.blit(background, (0, 0))
         screen.blit(bird_image, bird_rect)
+        screen.blit(bomb_image, bomb_rect)
         pg.display.update()
         clock.tick(50)
 
