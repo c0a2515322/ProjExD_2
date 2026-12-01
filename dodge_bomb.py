@@ -6,11 +6,12 @@ import pygame as pg
 
 WIDTH, HEIGHT = 1100, 650
 FIG_DIR = Path(__file__).resolve().parent / "fig"
+BIRD_STEP = 5
 DELTA = {
-    pg.K_UP: (0, -5),
-    pg.K_DOWN: (0, 5),
-    pg.K_LEFT: (-5, 0),
-    pg.K_RIGHT: (5, 0),
+    pg.K_UP: (0, -BIRD_STEP),
+    pg.K_DOWN: (0, BIRD_STEP),
+    pg.K_LEFT: (-BIRD_STEP, 0),
+    pg.K_RIGHT: (BIRD_STEP, 0),
 }
 
 
@@ -30,6 +31,28 @@ def spawn_bomb(image: pg.Surface, bird_rect: pg.Rect) -> pg.Rect:
         rect.y = random.randint(0, HEIGHT - rect.height)
         if not rect.colliderect(safe_area):
             return rect
+
+
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """停止時と8方向の移動量に対応するこうかとん画像を返す。"""
+    left = pg.image.load(FIG_DIR / "3.png").convert_alpha()
+    right = pg.transform.flip(left, True, False)
+    step = BIRD_STEP
+    poses = {
+        (-step, -step): (left, -45),
+        (0, -step): (right, 90),
+        (step, -step): (right, 45),
+        (-step, 0): (left, 0),
+        (0, 0): (left, 0),
+        (step, 0): (right, 0),
+        (-step, step): (left, 45),
+        (0, step): (right, -90),
+        (step, step): (right, -45),
+    }
+    return {
+        delta: pg.transform.rotozoom(image, angle, 0.9)
+        for delta, (image, angle) in poses.items()
+    }
 
 
 def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
@@ -89,8 +112,9 @@ def main() -> None:
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     background = pg.image.load(FIG_DIR / "pg_bg.jpg").convert()
-    bird_image = pg.transform.rotozoom(pg.image.load(FIG_DIR / "3.png"), 0, 0.9)
-    bird_rect = bird_image.get_rect(center=(300, 200))
+    screen_rect = screen.get_rect()
+    bird_images = get_kk_imgs()
+    bird_rect = bird_images[(0, 0)].get_rect(center=(300, 200))
     bomb_images, speed_factors = init_bb_imgs()
     bomb_rect = spawn_bomb(bomb_images[0], bird_rect)
     velocity = (5.0, 5.0)
@@ -107,6 +131,10 @@ def main() -> None:
             if pressed[key]:
                 dx += step_x
                 dy += step_y
+        bird_image = bird_images[(dx, dy)]
+        if bird_rect.size != bird_image.get_size():
+            bird_rect = bird_image.get_rect(center=bird_rect.center)
+            bird_rect.clamp_ip(screen_rect)
         next_bird = bird_rect.move(dx, dy)
         if all(check_bound(next_bird)):
             bird_rect = next_bird
@@ -116,7 +144,7 @@ def main() -> None:
         if bomb_rect.size != bomb_image.get_size():
             # 拡大時も中心を保ち、壁に近ければ画面内に戻す。
             bomb_rect = bomb_image.get_rect(center=bomb_rect.center)
-            bomb_rect.clamp_ip(screen.get_rect())
+            bomb_rect.clamp_ip(screen_rect)
         velocity = advance_bomb(bomb_rect, velocity, speed_factors[level])
 
         screen.blit(background, (0, 0))
